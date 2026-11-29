@@ -51,7 +51,7 @@ We recommend a virtual environment (venv): a private folder of Python packages, 
 llama-mate does not mix with your other projects. You can install all our "-mate" tools
 into this same venv.
 
-**macOS / Linux**
+**macOS / Linux / GitBash(Windows)**
 
 ```bash
 mkdir git-projects
