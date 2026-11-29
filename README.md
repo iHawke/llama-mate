@@ -47,16 +47,48 @@ You need **Python 3.10 or newer**. Check with:
 python3 --version
 ```
 
-We recommend a virtual environment, so llama-mate does not mix with your other projects:
+We recommend a virtual environment (venv): a private folder of Python packages, so
+llama-mate does not mix with your other projects. You can install all our "-mate" tools
+into this same venv.
+
+**macOS / Linux**
 
 ```bash
-mkdir llama-mate
-cd llama-mate
-python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-
+mkdir git-projects
+cd git-projects
+python3 -m venv venv
+source venv/bin/activate
 pip install git+https://github.com/ihawke/llama-mate
 ```
+
+**Windows (PowerShell)**
+
+```powershell
+mkdir git-projects
+cd git-projects
+python -m venv venv
+venv\Scripts\activate
+pip install git+https://github.com/ihawke/llama-mate
+```
+
+When the venv is active, your prompt starts with `(venv)`.
+
+**Next time**, you only need to activate the venv again before running `llama-mate`:
+
+```bash
+cd git-projects
+source venv/bin/activate          # Windows: venv\Scripts\activate
+```
+
+### Leave the virtual environment
+
+When you are done, turn the venv off (on every system):
+
+```bash
+deactivate
+```
+
+The `(venv)` disappears from your prompt. Nothing is deleted: activate it again any time.
 
 To upgrade later to the newest version:
 
