@@ -59,6 +59,8 @@ cd git-projects
 python3 -m venv venv
 source venv/bin/activate
 pip install git+https://github.com/ihawke/llama-mate
+# To run
+llama-mate
 ```
 
 **Windows (PowerShell)**

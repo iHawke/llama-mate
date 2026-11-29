@@ -32,3 +32,10 @@ def test_flags_beat_environment(monkeypatch):
     args = parse_args(["--model", "from-flag", "--share", "--no-browser", "--port", "8000"])
     assert args.model == "from-flag"
     assert args.share and args.no_browser and args.port == 8000
+
+
+def test_favicon_is_shipped():
+    from llama_mate.cli import FAVICON
+
+    assert FAVICON.is_file()
+    assert "🦙" in FAVICON.read_text(encoding="utf-8")

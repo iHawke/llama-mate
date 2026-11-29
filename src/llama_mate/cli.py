@@ -2,8 +2,12 @@
 
 import argparse
 import os
+from pathlib import Path
 
 from . import __version__, defaults
+
+# The 🦙 shown in the browser tab, instead of Gradio's logo.
+FAVICON = Path(__file__).parent / "static" / "favicon.svg"
 
 
 def parse_args(argv=None):
@@ -54,4 +58,5 @@ def main(argv=None):
         server_port=args.port,
         share=args.share,
         inbrowser=not args.no_browser,
+        favicon_path=FAVICON,
     )
