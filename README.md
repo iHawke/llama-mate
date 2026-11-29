@@ -73,13 +73,11 @@ pip install git+https://github.com/ihawke/llama-mate
 
 When the venv is active, your prompt starts with `(venv)`.
 
-**To run**, you only need to activate the venv again before running `llama-mate`:
+**Next time**, you only need to activate the venv again before running `llama-mate`:
 
 ```bash
 cd git-projects
 source venv/bin/activate          # Windows: venv\Scripts\activate
-# To run
-llama-mate
 ```
 
 ### Leave the virtual environment
