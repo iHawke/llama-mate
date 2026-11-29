@@ -71,6 +71,8 @@ cd git-projects
 python -m venv venv
 venv\Scripts\activate
 pip install git+https://github.com/ihawke/llama-mate
+# To run
+llama-mate
 ```
 
 When the venv is active, your prompt starts with `(venv)`.
