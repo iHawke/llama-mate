@@ -115,6 +115,8 @@ For the **Reasoning** tab, pull a thinking model, for example `ollama pull gpt-o
 ## 3. Run llama-mate
 
 ```bash
+cd git-projects
+source venv/bin/activate          # Windows: venv\Scripts\activate
 llama-mate
 ```
 
