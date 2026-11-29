@@ -59,8 +59,6 @@ cd git-projects
 python3 -m venv venv
 source venv/bin/activate
 pip install git+https://github.com/ihawke/llama-mate
-# To run
-llama-mate
 ```
 
 **Windows (PowerShell)**
@@ -71,17 +69,17 @@ cd git-projects
 python -m venv venv
 venv\Scripts\activate
 pip install git+https://github.com/ihawke/llama-mate
-# To run
-llama-mate
 ```
 
 When the venv is active, your prompt starts with `(venv)`.
 
-**Next time**, you only need to activate the venv again before running `llama-mate`:
+**To run**, you only need to activate the venv again before running `llama-mate`:
 
 ```bash
 cd git-projects
 source venv/bin/activate          # Windows: venv\Scripts\activate
+# To run
+llama-mate
 ```
 
 ### Leave the virtual environment
