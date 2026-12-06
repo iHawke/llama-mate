@@ -25,22 +25,12 @@ def parse_args(argv=None):
     """Read the command line flags. Most fall back to an environment variable."""
     parser = argparse.ArgumentParser(
         prog="llama-mate",
-        description="A playground for learning the OpenAI Chat Completions request.",
-    )
-    parser.add_argument(
-        "--url",
-        default=os.environ.get("LLAMA_MATE_URL", defaults.DEFAULT_URL),
-        help="Chat Completions endpoint (env: LLAMA_MATE_URL, default: %(default)s)",
+        description="A playground that builds an OpenAI Chat Completions request, field by field.",
     )
     parser.add_argument(
         "--model",
         default=os.environ.get("LLAMA_MATE_MODEL", defaults.DEFAULT_MODEL),
         help="Model name to start with (env: LLAMA_MATE_MODEL, default: %(default)s)",
-    )
-    parser.add_argument(
-        "--api-key",
-        default=os.environ.get("OPENAI_API_KEY"),
-        help="API key for cloud servers, sent as 'Authorization: Bearer ...' (env: OPENAI_API_KEY)",
     )
     parser.add_argument("--host", default="127.0.0.1", help="Address to listen on (default: %(default)s)")
     parser.add_argument("--port", type=int, default=7860, help="Port to listen on (default: %(default)s)")
@@ -60,10 +50,8 @@ def main(argv=None):
     # Imported here so that `llama-mate --help` stays fast.
     from .app import create_app
 
-    app = create_app(url=args.url, model=args.model, api_key=args.api_key)
-    # Note: we never print the API key, only whether one is set.
-    print(f"llama-mate {__version__}: server {args.url}, model {args.model}, "
-          f"API key {'set' if args.api_key else 'not set'}")
+    app = create_app(model=args.model)
+    print(f"llama-mate {__version__}: starting with model {args.model}")
     app.launch(
         server_name=args.host,
         server_port=args.port,

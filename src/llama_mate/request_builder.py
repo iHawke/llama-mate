@@ -44,7 +44,7 @@ def build_messages(system_role, system_text, user_text, image_url, image_detail,
         content = user_text
     messages.append({"role": "user", "content": content})
 
-    if add_tool_turn:
+    if add_tool_turn:  # True, or a non-empty list when it comes from the UI
         # An earlier turn: the model asked for a tool, and the agent answered.
         messages += copy.deepcopy(defaults.EXAMPLE_TOOL_TURN)
     return messages
@@ -185,10 +185,3 @@ def to_json(request):
     """Pretty JSON text for the request box."""
     return json.dumps(request, indent=2, ensure_ascii=False)
 
-
-def parse_request_json(text):
-    """Read the (possibly hand-edited) request box back into a dict."""
-    request = parse_json_field(text, "The request")
-    if not isinstance(request, dict):
-        raise ValueError("The request must be a JSON object: { ... }")
-    return request

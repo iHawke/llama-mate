@@ -3,9 +3,6 @@
 They come from the notebooks 7-A-openai-api.ipynb and 7-B-openai-api.ipynb.
 """
 
-# Ollama serves an OpenAI-compatible API at this address.
-DEFAULT_URL = "http://localhost:11434/v1/chat/completions"
-
 # A small model that runs on most laptops. Get it with: ollama pull llama3.2:3b
 DEFAULT_MODEL = "llama3.2:3b"
 
@@ -14,9 +11,6 @@ MODEL_CHOICES = ["llama3.2:3b", "qwen3:1.7b", "qwen3:8b", "llama3.1:8b", "gpt-os
 
 DEFAULT_SYSTEM = "You are a helpful assistant. Answer in 2 sentences."
 DEFAULT_USER = "Explain what an AI agent is."
-
-# How long (seconds) to wait for the server before giving up.
-REQUEST_TIMEOUT = 300
 
 # --- Core (tab 1): an earlier turn where the model asked for a tool --------
 

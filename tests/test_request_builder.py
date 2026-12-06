@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from llama_mate.request_builder import build_request, parse_request_json, to_json
+from llama_mate.request_builder import build_request, to_json
 
 # Turn off the one field that is sent by default, to see the bare minimum.
 MINIMAL = {"send_temperature": False}
@@ -38,6 +38,12 @@ def test_core_image_turns_content_into_blocks():
         {"type": "text", "text": "What is this?"},
         {"type": "image_url", "image_url": {"url": "https://x/cat.jpg", "detail": "low"}},
     ]
+
+
+def test_core_example_tool_turn_from_the_ui_list():
+    # The UI sends a list: [] when unticked, ["Add an example tool-call turn"] when ticked.
+    assert len(build_request(add_tool_turn=[])["messages"]) == 2
+    assert len(build_request(add_tool_turn=["Add an example tool-call turn"])["messages"]) == 4
 
 
 def test_core_example_tool_turn():
@@ -180,10 +186,8 @@ def test_reasoning_and_user():
 
 # ---------- the request box
 
-def test_json_round_trip_and_errors():
+def test_to_json_is_pretty_and_round_trips():
     body = build_request(add_tool_turn=True)
-    assert parse_request_json(to_json(body)) == body
-    with pytest.raises(ValueError, match="not valid JSON"):
-        parse_request_json('{"model": ')
-    with pytest.raises(ValueError, match="JSON object"):
-        parse_request_json("[1, 2]")
+    text = to_json(body)
+    assert text.startswith("{\n  ")
+    assert json.loads(text) == body

@@ -1,4 +1,4 @@
-"""The Gradio app: 7 tabs of controls on top, request and response side by side below.
+"""The Gradio app: 7 tabs of controls on top, the request JSON they build below.
 
 It merges the notebooks 7-A-openai-api.ipynb (tabs 1-4) and 7-B-openai-api.ipynb (tabs 5-7).
 
@@ -6,7 +6,10 @@ How it works:
   1. Every control has a short explanation under it.
   2. Optional fields have a "Send ..." checkbox. Unchecked = left out of the JSON.
   3. When any control changes, the request JSON is rebuilt (request_builder.py).
-  4. You may edit the JSON by hand. "Send" posts exactly what is in the box (client.py).
+  4. You may edit the JSON by hand. "Reset" rebuilds it from the controls.
+
+The app only BUILDS the request. It never sends it anywhere: copy the JSON into
+a notebook, curl or Postman to send it to a real LLM server.
 """
 
 import json
@@ -14,27 +17,18 @@ import json
 import gradio as gr
 
 from . import defaults
-from .client import format_summary, send_request_live
-from .request_builder import build_request, parse_request_json, to_json
+from .request_builder import build_request, to_json
 
-MAX_CHUNKS_SHOWN = 40  # long streams are cut so the page stays fast
+HINT = "✏️ You can edit the JSON by hand, or copy it with the button at its top right. Changing a control, or pressing Reset, rebuilds it."
 
 
 def send_box(name, value=False):
-    """A small 'Send this field' checkbox placed next to an optional control."""
-    return gr.Checkbox(value, label=f"Send {name}", scale=0, min_width=160)
+    """A small "Send this field" checkbox: 30% of the row, the control next to it gets 70%."""
+    return gr.Checkbox(value, label=f"Send {name}", scale=3, min_width=160)
 
 
-def show_chunks(chunks):
-    """The raw SSE lines, cut to the first MAX_CHUNKS_SHOWN."""
-    shown = chunks[:MAX_CHUNKS_SHOWN]
-    if len(chunks) > MAX_CHUNKS_SHOWN:
-        shown.append(f"... ({len(chunks) - MAX_CHUNKS_SHOWN} more chunks)")
-    return "\n".join(shown)
-
-
-def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=None):
-    """Build the gr.Blocks app. The API key stays on the server and is never shown."""
+def create_app(model=defaults.DEFAULT_MODEL):
+    """Build the gr.Blocks app."""
 
     model_choices = list(defaults.MODEL_CHOICES)
     if model not in model_choices:
@@ -44,10 +38,9 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
         gr.Markdown(
             "# 🦙 llama-mate · OpenAI Request Playground\n"
             "Change the controls in the tabs and watch the **request JSON** at the bottom change. "
-            "Then press **Send** and read the response next to it.\n\n"
+            "This is exactly what an app sends to an LLM server (OpenAI, Ollama, vLLM, ...).\n\n"
             "💡 Optional fields have a **Send** checkbox. Unchecked = the field is left out of the JSON, "
-            "and the server uses its default. ⚠️ Not every server supports every field: if a field has "
-            "no effect or the server returns an error, compare what you sent with what came back!"
+            "and the server uses its default. ⚠️ Not every server supports every field."
         )
 
         # Each control is stored under the same name as the build_request() argument.
@@ -56,10 +49,6 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
         with gr.Tabs():
             # ======================================================= 1 · Core
             with gr.Tab("1 · Core"):
-                gr.Markdown(
-                    "**`model`** = which brain to use. **`messages`** = the whole conversation so far. "
-                    "The model remembers nothing between requests, so the full history is sent every time."
-                )
                 c["model"] = gr.Dropdown(
                     model_choices, value=model, allow_custom_value=True, label="model",
                     info="Any model you have pulled (`ollama list`). Tools need a model with the 'tools' capability.",
@@ -75,20 +64,24 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
                 c["user_text"] = gr.Textbox(
                     defaults.DEFAULT_USER, lines=2, label="user content", info="The human's question",
                 )
-                with gr.Row():
+                # One row: image_url, detail and the tool-call checkbox.
+                with gr.Row(equal_height=True):
                     c["image_url"] = gr.Textbox(
-                        "", label="image_url (optional)",
+                        "", label="image_url (optional)", scale=2,
                         info="A link, or a data:image/png;base64,... URL. Turns `content` into a list of blocks.",
                     )
                     c["image_detail"] = gr.Radio(
-                        ["auto", "low", "high"], value="auto", label="detail",
+                        ["auto", "low", "high"], value="auto", label="detail", scale=1,
                         info="How closely to look at the image",
                     )
-                c["add_tool_turn"] = gr.Checkbox(
-                    False, label="Add an example tool-call turn",
-                    info="Adds an `assistant` message with `tool_calls` and the `tool` message "
-                         "that answers it (matched by `tool_call_id`)",
-                )
+                    # A one-choice CheckboxGroup (not a Checkbox) so the title and explanation
+                    # sit on top, lined up with image_url and detail. Ticked = a non-empty list.
+                    c["add_tool_turn"] = gr.CheckboxGroup(
+                        ["Add an example tool-call turn"], value=[], label="tool-call turn (optional)",
+                        scale=2,
+                        info="Adds an `assistant` message with `tool_calls` and the `tool` message "
+                             "that answers it (matched by `tool_call_id`)",
+                    )
 
             # =================================================== 2 · Sampling
             with gr.Tab("2 · Sampling"):
@@ -101,6 +94,7 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
                     c["temperature"] = gr.Slider(
                         0, 2, value=0.7, step=0.1, label="temperature",
                         info="Creativity dial: 0 = predictable, 2 = very random",
+                        scale=7,
                     )
                 with gr.Row():
                     c["send_top_p"] = send_box("top_p")
@@ -108,12 +102,14 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
                         0, 1, value=1.0, step=0.05, label="top_p",
                         info="Only pick from the most likely words whose chances add up to this. "
                              "Change this OR temperature, not both.",
+                        scale=7,
                     )
                 with gr.Row():
                     c["send_max_completion_tokens"] = send_box("max_completion_tokens")
                     c["max_completion_tokens"] = gr.Number(
                         100, precision=0, label="max_completion_tokens",
                         info="Length limit. When hit, the answer is cut off and finish_reason = \"length\".",
+                        scale=7,
                     )
                 with gr.Row():
                     c["send_stop"] = send_box("stop")
@@ -121,18 +117,21 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
                         "4.", lines=2, label="stop (one per line, up to 4)",
                         info="'Cut here' markers: the model stops as soon as it writes one. "
                              "Try 'List 10 fruits, numbered.' with stop '4.'",
+                        scale=7,
                     )
                 with gr.Row():
                     c["send_seed"] = send_box("seed")
                     c["seed"] = gr.Number(
                         42, precision=0, label="seed",
                         info="Same seed + same request -> (usually) the same answer",
+                        scale=7,
                     )
                 with gr.Row():
                     c["send_n"] = send_box("n")
                     c["n"] = gr.Slider(
                         1, 4, value=1, step=1, label="n",
                         info="How many different answers (choices) to generate",
+                        scale=7,
                     )
 
             # ================================================== 3 · Penalties
@@ -143,25 +142,29 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
                     c["presence_penalty"] = gr.Slider(
                         -2, 2, value=0, step=0.1, label="presence_penalty",
                         info="Talk about something NEW: penalizes any word that has appeared at least once",
+                        scale=7,
                     )
                 with gr.Row():
                     c["send_frequency_penalty"] = send_box("frequency_penalty")
                     c["frequency_penalty"] = gr.Slider(
                         -2, 2, value=0, step=0.1, label="frequency_penalty",
                         info="Don't REPEAT yourself: the penalty grows each time a word is reused",
+                        scale=7,
                     )
                 with gr.Row():
                     c["send_logit_bias"] = send_box("logit_bias")
                     c["logit_bias"] = gr.Textbox(
                         defaults.DEFAULT_LOGIT_BIAS, label="logit_bias (JSON: token ID -> -100..100)",
                         info="-100 = never use this token, +100 = strongly prefer it. Token IDs depend on the model.",
+                        scale=7,
                     )
 
             # ================================================== 4 · Streaming
             with gr.Tab("4 · Streaming"):
                 gr.Markdown(
                     "Get the answer **all at once**, or **word by word** as it's written. "
-                    "Open **Raw SSE chunks** in the response panel to find `delta` and `[DONE]`."
+                    "When streaming, the server sends many small `data:` chunks, each with a `delta`, "
+                    "and ends with `data: [DONE]`."
                 )
                 c["stream"] = gr.Checkbox(
                     False, label="stream",
@@ -180,6 +183,7 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
                     c["top_logprobs"] = gr.Slider(
                         0, 20, value=3, step=1, label="top_logprobs",
                         info="Show the top N runner-up tokens at each position (needs logprobs)",
+                        scale=7,
                     )
 
             # ========================================== 5 · Structured output
@@ -236,6 +240,7 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
                     c["parallel_tool_calls"] = gr.Checkbox(
                         True, label="parallel_tool_calls",
                         info="Allow several tool calls in one reply (e.g. weather for 3 cities)",
+                        scale=7,
                     )
 
             # ================================================= 7 · Reasoning
@@ -249,40 +254,24 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
                     c["reasoning_effort"] = gr.Radio(
                         ["low", "medium", "high"], value="medium", label="reasoning_effort",
                         info="low = fast and cheap · high = slower, better on hard problems",
+                        scale=7,
                     )
                 with gr.Row():
                     c["send_user_id"] = send_box("user")
                     c["user_id"] = gr.Textbox(
                         defaults.DEFAULT_USER_ID, label="user",
                         info="An ID (not a name) for the end user, for abuse monitoring and rate limits",
+                        scale=7,
                     )
 
-        # ========================================= request | response (bottom)
-        with gr.Row(equal_height=False):
-            with gr.Column():
-                request_box = gr.Code(
-                    language="json", label="📤 Request JSON (sent to the LLM server)",
-                    interactive=True, lines=20,
-                )
-                build_status = gr.Markdown(
-                    "✏️ You can also edit the JSON by hand before sending. Changing a control, or pressing Reset, rebuilds it."
-                )
-                url_box = gr.Textbox(url, label="POST to")
-                gr.Markdown(f"API key: {'set ✅' if api_key else 'not set (fine for Ollama)'}")
-                with gr.Row():
-                    send_button = gr.Button("🚀 Send", variant="primary")
-                    rebuild_button = gr.Button("Reset")
-            with gr.Column():
-                # Only one of these has content after a Send, so they share one spot.
-                with gr.Tabs(selected="raw") as response_tabs:
-                    with gr.Tab("Raw Response", id="raw"):
-                        raw_box = gr.Code(language="json", label="📥 Raw response (one JSON object)",
-                                          interactive=False)
-                    with gr.Tab("Streaming", id="streaming"):
-                        chunks_box = gr.Code(label="📥 Raw SSE chunks (when stream is true)",
-                                             interactive=False)
-                # The short summary (answer, finish_reason, usage) sits under the tabs.
-                summary_box = gr.Markdown("📥 _Press **Send** to see the response summary here._")
+        # ============================================== request JSON (bottom)
+        request_box = gr.Code(
+            language="json", label="📤 Request JSON (what an app would send to the LLM server)",
+            interactive=True, lines=20,
+        )
+        build_status = gr.Markdown(HINT)
+        # Below the tabs, so it is visible in every tab. Undoes hand edits to the JSON.
+        reset_button = gr.Button("Reset")
 
         # ===================================================== wiring
         names = list(c)
@@ -294,34 +283,14 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
                 request = build_request(**dict(zip(names, values)))
             except ValueError as error:
                 return gr.skip(), f"⚠️ {error}"
-            return to_json(request), "✏️ You can also edit the JSON by hand before sending. Changing a control, or pressing Reset, rebuilds it."
-
-        def send(url_text, request_text):
-            """Post the request box and stream results into the response panel."""
-            try:
-                payload = parse_request_json(request_text)
-            except ValueError as error:
-                yield f"### ❌ Invalid request JSON\n\n{error}", "", "", gr.Tabs(selected="raw")
-                return
-
-            # Open the tab that will get the reply: chunks when streaming, one JSON otherwise.
-            tab = "streaming" if payload.get("stream") else "raw"
-            yield "_Waiting for the server..._", "", "", gr.Tabs(selected=tab)
-
-            for result in send_request_live(url_text, payload, api_key=api_key):
-                raw = to_json(result.raw) if result.raw else ""
-                tab = "streaming" if result.chunks else "raw"  # errors come back as one JSON
-                yield format_summary(result), raw, show_chunks(result.chunks), gr.Tabs(selected=tab)
+            return to_json(request), HINT
 
         # Every control rebuilds the JSON, so it updates live.
         gr.on(
-            triggers=[control.change for control in controls] + [rebuild_button.click, app.load],
+            triggers=[control.change for control in controls] + [reset_button.click, app.load],
             fn=rebuild,
             inputs=controls,
             outputs=[request_box, build_status],
-        )
-        send_button.click(
-            send, inputs=[url_box, request_box], outputs=[summary_box, raw_box, chunks_box, response_tabs]
         )
 
     return app

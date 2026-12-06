@@ -5,26 +5,18 @@ from llama_mate.cli import parse_args
 
 
 def test_defaults(monkeypatch):
-    for name in ["LLAMA_MATE_URL", "LLAMA_MATE_MODEL", "OPENAI_API_KEY"]:
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("LLAMA_MATE_MODEL", raising=False)
     args = parse_args([])
-    assert args.url == defaults.DEFAULT_URL
     assert args.model == defaults.DEFAULT_MODEL
-    assert args.api_key is None
     assert args.host == "127.0.0.1"
     assert args.port == 7860
     assert args.share is False
     assert args.no_browser is False
 
 
-def test_environment_fallbacks(monkeypatch):
-    monkeypatch.setenv("LLAMA_MATE_URL", "http://example/v1/chat/completions")
-    monkeypatch.setenv("LLAMA_MATE_MODEL", "qwen3:4b")
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-env")
-    args = parse_args([])
-    assert args.url == "http://example/v1/chat/completions"
-    assert args.model == "qwen3:4b"
-    assert args.api_key == "sk-env"
+def test_model_from_environment(monkeypatch):
+    monkeypatch.setenv("LLAMA_MATE_MODEL", "qwen3:8b")
+    assert parse_args([]).model == "qwen3:8b"
 
 
 def test_flags_beat_environment(monkeypatch):
@@ -32,6 +24,15 @@ def test_flags_beat_environment(monkeypatch):
     args = parse_args(["--model", "from-flag", "--share", "--no-browser", "--port", "8000"])
     assert args.model == "from-flag"
     assert args.share and args.no_browser and args.port == 8000
+
+
+def test_no_http_flags():
+    for flag in ["--url", "--api-key"]:
+        try:
+            parse_args([flag, "x"])
+        except SystemExit:
+            continue
+        raise AssertionError(f"{flag} should be gone")
 
 
 def test_favicon_is_shipped():

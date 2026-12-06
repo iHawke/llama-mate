@@ -5,12 +5,11 @@ build-backend = "hatchling.build"
 [project]
 name = "llama-mate"
 dynamic = ["version"]
-description = "A Gradio playground that teaches every field of the OpenAI Chat Completions request."
+description = "A Gradio playground that builds and explains every field of an OpenAI Chat Completions request."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "gradio>=6,<7",
-    "requests",
 ]
 
 [project.optional-dependencies]
