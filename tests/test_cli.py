@@ -39,3 +39,11 @@ def test_favicon_is_shipped():
 
     assert FAVICON.is_file()
     assert "🦙" in FAVICON.read_text(encoding="utf-8")
+
+
+def test_favicon_link_embeds_the_svg():
+    from llama_mate.cli import favicon_link
+
+    link = favicon_link()
+    assert link.startswith('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,')
+    assert "<svg" not in link  # the SVG is URL-encoded inside the href

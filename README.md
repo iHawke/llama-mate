@@ -57,7 +57,7 @@ into this same venv.
 mkdir git-projects
 cd git-projects
 python3 -m venv venv
-source venv/bin/activate
+source venv/bin/activate   # GitBash: venv/Scripts/activate
 pip install git+https://github.com/ihawke/llama-mate
 ```
 
@@ -147,7 +147,7 @@ You can also start it with `python -m llama_mate`.
 13. **Tab 7:** with a thinking model (e.g. `gpt-oss:20b`), compare `reasoning_effort` `low` vs `high` on a tricky math question. Watch `usage`.
 
 **Edit by hand:** change the request JSON directly, then press **Send**. Break it on purpose
-(delete a `}`) to see the error message. **Rebuild from controls** puts it back.
+(delete a `}`) to see the error message. **Reset** puts it back (it rebuilds the JSON from the controls).
 
 ---
 
@@ -208,7 +208,7 @@ chat-completions URL, their model name, and their key in `OPENAI_API_KEY`.
 | *HTTP 401* | The API key is missing or wrong (cloud servers). |
 | *HTTP 400* | The server does not accept a field. Untick it, or check the field's value. |
 | *... does not support tools* | Pick a model with the tools capability (`ollama show MODEL`). |
-| *Invalid request JSON* | You edited the JSON by hand and broke it. Fix it, or press **Rebuild from controls**. |
+| *Invalid request JSON* | You edited the JSON by hand and broke it. Fix it, or press **Reset**. |
 | `llama-mate: command not found` | Activate your virtual environment, or run `python -m llama_mate`. |
 | Port already in use | Use another port: `llama-mate --port 7861`. |
 

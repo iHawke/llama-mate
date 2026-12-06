@@ -265,17 +265,24 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
                     interactive=True, lines=20,
                 )
                 build_status = gr.Markdown(
-                    "✏️ You can also edit the JSON by hand before sending. Changing a control rebuilds it."
+                    "✏️ You can also edit the JSON by hand before sending. Changing a control, or pressing Reset, rebuilds it."
                 )
                 url_box = gr.Textbox(url, label="POST to")
                 gr.Markdown(f"API key: {'set ✅' if api_key else 'not set (fine for Ollama)'}")
                 with gr.Row():
                     send_button = gr.Button("🚀 Send", variant="primary")
-                    rebuild_button = gr.Button("Rebuild from controls")
+                    rebuild_button = gr.Button("Reset")
             with gr.Column():
+                # Only one of these has content after a Send, so they share one spot.
+                with gr.Tabs(selected="raw") as response_tabs:
+                    with gr.Tab("Raw Response", id="raw"):
+                        raw_box = gr.Code(language="json", label="📥 Raw response (one JSON object)",
+                                          interactive=False)
+                    with gr.Tab("Streaming", id="streaming"):
+                        chunks_box = gr.Code(label="📥 Raw SSE chunks (when stream is true)",
+                                             interactive=False)
+                # The short summary (answer, finish_reason, usage) sits under the tabs.
                 summary_box = gr.Markdown("📥 _Press **Send** to see the response summary here._")
-                raw_box = gr.Code(language="json", label="📥 Raw response", interactive=False)
-                chunks_box = gr.Code(label="📥 Raw SSE chunks (when streaming)", interactive=False)
 
         # ===================================================== wiring
         names = list(c)
@@ -287,19 +294,24 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
                 request = build_request(**dict(zip(names, values)))
             except ValueError as error:
                 return gr.skip(), f"⚠️ {error}"
-            return to_json(request), "✏️ You can also edit the JSON by hand before sending. Changing a control rebuilds it."
+            return to_json(request), "✏️ You can also edit the JSON by hand before sending. Changing a control, or pressing Reset, rebuilds it."
 
         def send(url_text, request_text):
             """Post the request box and stream results into the response panel."""
             try:
                 payload = parse_request_json(request_text)
             except ValueError as error:
-                yield f"### ❌ Invalid request JSON\n\n{error}", "", ""
+                yield f"### ❌ Invalid request JSON\n\n{error}", "", "", gr.Tabs(selected="raw")
                 return
-            yield "_Waiting for the server..._", "", ""
+
+            # Open the tab that will get the reply: chunks when streaming, one JSON otherwise.
+            tab = "streaming" if payload.get("stream") else "raw"
+            yield "_Waiting for the server..._", "", "", gr.Tabs(selected=tab)
+
             for result in send_request_live(url_text, payload, api_key=api_key):
                 raw = to_json(result.raw) if result.raw else ""
-                yield format_summary(result), raw, show_chunks(result.chunks)
+                tab = "streaming" if result.chunks else "raw"  # errors come back as one JSON
+                yield format_summary(result), raw, show_chunks(result.chunks), gr.Tabs(selected=tab)
 
         # Every control rebuilds the JSON, so it updates live.
         gr.on(
@@ -309,7 +321,7 @@ def create_app(url=defaults.DEFAULT_URL, model=defaults.DEFAULT_MODEL, api_key=N
             outputs=[request_box, build_status],
         )
         send_button.click(
-            send, inputs=[url_box, request_box], outputs=[summary_box, raw_box, chunks_box]
+            send, inputs=[url_box, request_box], outputs=[summary_box, raw_box, chunks_box, response_tabs]
         )
 
     return app

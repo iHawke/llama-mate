@@ -3,11 +3,22 @@
 import argparse
 import os
 from pathlib import Path
+from urllib.parse import quote
 
 from . import __version__, defaults
 
 # The 🦙 shown in the browser tab, instead of Gradio's logo.
 FAVICON = Path(__file__).parent / "static" / "favicon.svg"
+
+
+def favicon_link():
+    """An explicit <link rel="icon"> with the SVG inside it.
+
+    Without this tag the browser asks for /favicon.ico on its own and may keep
+    showing an old icon it cached earlier (for example Gradio's logo).
+    """
+    svg = FAVICON.read_text(encoding="utf-8")
+    return f'<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,{quote(svg)}">'
 
 
 def parse_args(argv=None):
@@ -59,4 +70,5 @@ def main(argv=None):
         share=args.share,
         inbrowser=not args.no_browser,
         favicon_path=FAVICON,
+        head=favicon_link(),
     )
